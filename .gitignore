@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# Cybersecurity Risk Metrics Program - .gitignore
+# ---------------------------------------------------------------------------
+
+# Live data — never commit raw metrics with real numbers
+data/
+exports/
+*-live.csv
+*-live.xlsx
+*-LIVE.*
+*-INTERNAL.*
+*-CONFIDENTIAL*
+*-RESTRICTED*
+
+# Excel and Office lock/temp files
+~$*
+*.~xlsx
+*.tmp.xlsx
+*.bak
+*.bkp
+
+# Power BI working files (commit only the build pack, not the .pbix with data)
+*.pbix
+*.pbit
+*.pbids
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Common data formats
+*.csv
+*.tsv
+*.parquet
+!dashboards/powerbi-build-pack/sample-data.csv
+!**/example*.csv
+!**/sample*.csv
+!**/templates/*.csv
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials/
+*_secret
+*_secrets
+*.token
+
+# IDE / Editors
+.vscode/
+.idea/
+*.iml
+.cursor/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+ehthumbs.db
+
+# Build / docs builds
+site/
+_site/
+docs/_build/
+docs/build/
+
+# Logs and temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*~

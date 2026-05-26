@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cyber Risk Heatmap &mdash; 5&times;5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+    --border: #E5E7EB;
+    --shadow: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+               font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
+  h1 { margin: 0 0 4px 0; font-size: 22px; font-weight: 600; }
+  .sub { color: var(--muted); margin-bottom: 24px; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ---- heatmap ---- */
+  .grid-wrap { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: stretch; }
+  .y-axis-title { writing-mode: vertical-rl; transform: rotate(180deg);
+                  color: var(--muted); font-size: 12px; font-weight: 600; text-align: center;
+                  display: flex; align-items: center; justify-content: center; }
+  .grid {
+    display: grid; grid-template-columns: 80px repeat(5, 1fr); grid-template-rows: repeat(5, 80px) 24px;
+    gap: 0;
+  }
+  .row-label, .col-label {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-2); font-size: 11.5px; font-weight: 600; text-align: center; padding: 0 6px;
+  }
+  .col-label { padding-top: 4px; }
+  .cell {
+    border: 1px solid #FFFFFF; position: relative; overflow: hidden;
+    display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px 6px;
+    color: rgba(0,0,0,.55); font-weight: 600; font-size: 11px;
+  }
+  /* per-cell colors banded by L*I */
+  .b1 { background: #86EFAC; }
+  .b2 { background: #BBF7D0; }
+  .b3 { background: #D9F99D; }
+  .b4 { background: #FDE68A; }
+  .b5 { background: #FBBF24; }
+  .b6 { background: #F97316; color: rgba(0,0,0,.7); }
+  .b7 { background: #EF4444; color: #FFF; }
+  .b8 { background: #B91C1C; color: #FFF; }
+  .b9 { background: #7F1D1D; color: #FFF; }
+
+  /* risk markers */
+  .risk {
+    position: absolute; top: 8px; left: 8px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #0F172A; color: #FFF; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,.35);
+    cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .risk:hover { transform: scale(1.12); box-shadow: 0 4px 8px rgba(0,0,0,.4); }
+  .risk + .risk { left: 40px; }
+  .risk + .risk + .risk { left: 72px; }
+  .risk.outside { box-shadow: 0 0 0 3px #FBBF24, 0 2px 4px rgba(0,0,0,.35); }
+
+  /* arrows (just decorative) */
+  .arrow {
+    position: absolute; bottom: 6px; left: 8px;
+    color: rgba(0,0,0,.55); font-size: 14px; font-weight: 700;
+  }
+  .arrow.down { color: #047857; }
+  .arrow.up { color: #B91C1C; }
+
+  /* ---- legend / detail ---- */
+  .panel {
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .panel h2 { margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; letter-spacing: .04em;
+              font-weight: 600; color: var(--ink-2); }
+  .legend ul { list-style: none; padding: 0; margin: 0; }
+  .legend li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .legend li:last-child { border-bottom: none; }
+  .legend li:hover { background: #F8FAFC; }
+  .legend .badge {
+    width: 26px; height: 26px; border-radius: 50%; background: #0F172A;
+    color: #FFF; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .legend .name { font-weight: 600; }
+  .legend .owner { color: var(--muted); font-size: 12px; }
+  .legend .status { font-size: 11px; padding: 2px 6px; border-radius: 999px; margin-left: auto; align-self: center; }
+  .legend .status.on-track { background: #DCFCE7; color: #166534; }
+  .legend .status.at-risk { background: #FEF3C7; color: #92400E; }
+  .legend .status.overdue { background: #FEE2E2; color: #991B1B; }
+  .legend .status.new { background: #DBEAFE; color: #1E40AF; }
+
+  .detail {
+    margin-top: 16px; padding: 14px; background: #F8FAFC; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 13px; line-height: 1.55; min-height: 80px;
+  }
+  .detail h3 { margin: 0 0 4px 0; font-size: 14px; }
+  .detail .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .detail .row-flex { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; }
+  .detail .row-flex span { background: #FFFFFF; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); }
+
+  /* footer band-legend */
+  .bandkey { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 12px; color: var(--ink-2); }
+  .bandkey .k { display: flex; align-items: center; gap: 6px; }
+  .bandkey .sw { width: 14px; height: 14px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Cyber Risk Heatmap &mdash; Top Enterprise Risks</h1>
+  <div class="sub">
+    Period: <b>Q2 2026 (as of 2026-05-25)</b> &middot;
+    Methodology: <a href="./README.md">heatmaps/README.md</a> &middot;
+    Click a risk for detail.
+  </div>
+
+  <div class="layout">
+
+    <!-- LEFT: heatmap -->
+    <div>
+      <div class="grid-wrap">
+        <div class="y-axis-title">Likelihood &rarr;</div>
+        <div class="grid">
+
+          <!-- Row: L=5 Almost Certain (top) -->
+          <div class="row-label">Almost Certain<br><span style="color:var(--muted); font-weight:400;">(5)</span></div>
+          <div class="cell b5">5</div>
+          <div class="cell b6">10</div>
+          <div class="cell b7">15</div>
+          <div class="cell b8">20</div>
+          <div class="cell b9">25</div>
+
+          <!-- Row: L=4 Likely -->
+          <div class="row-label">Likely<br><span style="color:var(--muted); font-weight:400;">(4)</span></div>
+          <div class="cell b4">4</div>
+          <div class="cell b5">8</div>
+          <div class="cell b6">12
+            <div class="risk outside" data-id="1" title="Ransomware on critical infra">1</div>
+            <div class="arrow down" title="Improved since prior quarter">&larr;</div>
+          </div>
+          <div class="cell b7">16</div>
+          <div class="cell b8">20</div>
+
+          <!-- Row: L=3 Possible -->
+          <div class="row-label">Possible<br><span style="color:var(--muted); font-weight:400;">(3)</span></div>
+          <div class="cell b3">3</div>
+          <div class="cell b4">6</div>
+          <div class="cell b5">9
+            <div class="risk" data-id="2" title="Third-party data breach">2</div>
+          </div>
+          <div class="cell b6">12
+            <div class="risk outside" data-id="3" title="Privilege escalation in cloud">3</div>
+          </div>
+          <div class="cell b7">15</div>
+
+          <!-- Row: L=2 Unlikely -->
+          <div class="row-label">Unlikely<br><span style="color:var(--muted); font-weight:400;">(2)</span></div>
+          <div class="cell b2">2</div>
+          <div class="cell b3">4</div>
+          <div class="cell b4">6
+            <div class="risk" data-id="4" title="Insider data exfiltration">4</div>
+          </div>
+          <div class="cell b5">8
+            <div class="risk" data-id="5" title="Critical vendor outage">5</div>
+            <div class="arrow up" title="Deteriorated since prior quarter">&rarr;</div>
+          </div>
+          <div class="cell b6">10</div>
+
+          <!-- Row: L=1 Rare (bottom) -->
+          <div class="row-label">Rare<br><span style="color:var(--muted); font-weight:400;">(1)</span></div>
+          <div class="cell b1">1</div>
+          <div class="cell b2">2</div>
+          <div class="cell b3">3</div>
+          <div class="cell b4">4
+            <div class="risk" data-id="6" title="DDoS on customer portal">6</div>
+          </div>
+          <div class="cell b5">5</div>
+
+          <!-- X-axis labels -->
+          <div class="col-label"></div>
+          <div class="col-label">Insignificant<br><span style="color:var(--muted); font-weight:400;">(1)</span></div>
+          <div class="col-label">Minor<br><span style="color:var(--muted); font-weight:400;">(2)</span></div>
+          <div class="col-label">Moderate<br><span style="color:var(--muted); font-weight:400;">(3)</span></div>
+          <div class="col-label">Major<br><span style="color:var(--muted); font-weight:400;">(4)</span></div>
+          <div class="col-label">Catastrophic<br><span style="color:var(--muted); font-weight:400;">(5)</span></div>
+
+        </div>
+      </div>
+      <div style="text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; font-weight: 600; padding-left: 100px;">Impact &rarr;</div>
+
+      <div class="bandkey">
+        <div class="k"><span class="sw" style="background:#86EFAC;"></span>Low (1&ndash;4)</div>
+        <div class="k"><span class="sw" style="background:#FDE68A;"></span>Medium (5&ndash;9)</div>
+        <div class="k"><span class="sw" style="background:#F97316;"></span>High (10&ndash;14)</div>
+        <div class="k"><span class="sw" style="background:#B91C1C;"></span>Very High (15&ndash;19)</div>
+        <div class="k"><span class="sw" style="background:#7F1D1D;"></span>Critical (20&ndash;25)</div>
+        <div class="k"><span class="sw" style="background:#0F172A; border-radius:50%;"></span>Risk number</div>
+        <div class="k"><span class="sw" style="background:#0F172A; border-radius:50%; box-shadow: 0 0 0 2px #FBBF24;"></span>Outside appetite</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: legend + detail -->
+    <div>
+      <div class="panel legend">
+        <h2>Risk Register &mdash; Top 6</h2>
+        <ul>
+          <li data-id="1">
+            <div class="badge">1</div>
+            <div>
+              <div class="name">Ransomware on critical infrastructure</div>
+              <div class="owner">CISO &middot; Confidentiality / Availability</div>
+            </div>
+            <span class="status at-risk">In progress</span>
+          </li>
+          <li data-id="2">
+            <div class="badge">2</div>
+            <div>
+              <div class="name">Third-party data breach</div>
+              <div class="owner">TPRM lead &middot; Confidentiality / Privacy</div>
+            </div>
+            <span class="status overdue">Overdue</span>
+          </li>
+          <li data-id="3">
+            <div class="badge">3</div>
+            <div>
+              <div class="name">Privilege escalation in cloud</div>
+              <div class="owner">Cloud security lead &middot; Confidentiality / Integrity</div>
+            </div>
+            <span class="status on-track">On track</span>
+          </li>
+          <li data-id="4">
+            <div class="badge">4</div>
+            <div>
+              <div class="name">Insider data exfiltration</div>
+              <div class="owner">Data protection lead &middot; Confidentiality</div>
+            </div>
+            <span class="status on-track">On track</span>
+          </li>
+          <li data-id="5">
+            <div class="badge">5</div>
+            <div>
+              <div class="name">Critical vendor outage</div>
+              <div class="owner">TPRM lead &middot; Availability</div>
+            </div>
+            <span class="status at-risk">At risk</span>
+          </li>
+          <li data-id="6">
+            <div class="badge">6</div>
+            <div>
+              <div class="name">DDoS on customer portal</div>
+              <div class="owner">Network security lead &middot; Availability</div>
+            </div>
+            <span class="status on-track">On track</span>
+          </li>
+        </ul>
+      </div>
+
+      <div id="detail" class="detail">
+        <h3>Click a risk for detail</h3>
+        <div class="meta">Hover or click a numbered circle on the heatmap, or a row in the register above.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const detail = {
+    1: {
+      name: "Ransomware on critical infrastructure",
+      summary: "Compromise of core operational systems via ransomware affecting production for >24 hours; recovery dependent on offline backups.",
+      meta: "Likelihood 4 (Likely) &middot; Impact 3 (Moderate) &middot; Residual score 12 &middot; Band: High &middot; Outside appetite",
+      owner: "CISO",
+      category: "Confidentiality / Availability",
+      treatment: "Treatment plan ratified Q1 2026. Privileged-access workstations rollout 70% complete; offline backup test program launched. Target band: Possible × Moderate (score 9) by Q4 2026.",
+      movement: "Down from prior quarter (was L=4, I=4, score 16). Improvement driven by completion of EDR coverage on tier-1 systems."
+    },
+    2: {
+      name: "Third-party data breach",
+      summary: "Customer or sensitive data exposed through a security incident at a critical vendor; the vendor processes regulated data on our behalf.",
+      meta: "Likelihood 3 (Possible) &middot; Impact 3 (Moderate) &middot; Residual score 9 &middot; Band: Medium",
+      owner: "TPRM lead",
+      category: "Confidentiality / Privacy / Regulatory",
+      treatment: "Two critical vendors with overdue remediation; weekly escalation cadence with vendor leadership. Re-papering DPAs in progress. Treatment plan currently overdue (revised target 2026-06-30).",
+      movement: "Flat. Vendor remediation backlog is the watchpoint this quarter."
+    },
+    3: {
+      name: "Privilege escalation in cloud",
+      summary: "Workload identity in cloud environment escalates to permissions beyond intended scope, enabling lateral movement or data access.",
+      meta: "Likelihood 3 (Possible) &middot; Impact 4 (Major) &middot; Residual score 12 &middot; Band: High &middot; Outside appetite",
+      owner: "Cloud security lead",
+      category: "Confidentiality / Integrity",
+      treatment: "CIEM rollout 80% complete. Right-sizing on workload identities reduced excessive permissions by 35% this quarter. Just-in-time elevation in pilot. Target band: Possible × Moderate by Q3 2026.",
+      movement: "Flat in score; positive direction underneath. Treatment on track."
+    },
+    4: {
+      name: "Insider data exfiltration",
+      summary: "Authorized user removes sensitive data via approved or unapproved channel, undetected by current DLP and behavior analytics.",
+      meta: "Likelihood 2 (Unlikely) &middot; Impact 3 (Moderate) &middot; Residual score 6 &middot; Band: Medium",
+      owner: "Data protection lead",
+      category: "Confidentiality",
+      treatment: "UEBA in production, tuned in Q1 2026. Insider risk program (HR-coordinated) covering joiners-movers-leavers. Annual reattestation of access. Treatment on track.",
+      movement: "Down from Possible × Moderate (score 9) two quarters ago. Detection capabilities materially improved."
+    },
+    5: {
+      name: "Critical vendor outage",
+      summary: "A sole-source vendor in the payment processing path becomes unavailable for &gt;4 hours, disrupting customer-facing revenue.",
+      meta: "Likelihood 2 (Unlikely) &middot; Impact 4 (Major) &middot; Residual score 8 &middot; Band: Medium",
+      owner: "TPRM lead + Engineering",
+      category: "Availability",
+      treatment: "Multi-vendor strategy approved Q1 2026. Live failover test scheduled for Q3 2026. Concentration risk metric in Red on TPM-003.",
+      movement: "Deteriorated from Unlikely × Moderate (score 6) due to vendor's recent operational difficulties surfaced in industry reporting."
+    },
+    6: {
+      name: "DDoS on customer portal",
+      summary: "Volumetric or application-layer denial-of-service attack against the customer-facing web portal, sustained for several hours.",
+      meta: "Likelihood 1 (Rare) &middot; Impact 4 (Major) &middot; Residual score 4 &middot; Band: Low",
+      owner: "Network security lead",
+      category: "Availability",
+      treatment: "CDN and WAF in place; multi-region failover validated. DDoS simulation completed Q4 2025 with acceptable result. No active treatment plan beyond standard controls.",
+      movement: "Flat. Held position through the quarter."
+    }
+  };
+
+  function show(id) {
+    const d = detail[id];
+    if (!d) return;
+    document.getElementById('detail').innerHTML =
+      '<h3>Risk ' + id + ' &mdash; ' + d.name + '</h3>' +
+      '<div class="meta">' + d.meta + '</div>' +
+      '<p>' + d.summary + '</p>' +
+      '<div class="row-flex">' +
+        '<span><b>Owner:</b> ' + d.owner + '</span>' +
+        '<span><b>Category:</b> ' + d.category + '</span>' +
+      '</div>' +
+      '<p style="margin-top:10px;"><b>Treatment.</b> ' + d.treatment + '</p>' +
+      '<p><b>Movement.</b> ' + d.movement + '</p>';
+  }
+
+  document.querySelectorAll('.risk, .legend li').forEach(el => {
+    el.addEventListener('click', () => show(el.getAttribute('data-id')));
+  });
+</script>
+
+</body>
+</html>

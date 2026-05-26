@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cyber Risk &mdash; Executive Dashboard Mockup</title>
+<meta name="viewport" content="width=1920">
+<style>
+  /* ---- design tokens ---- */
+  :root {
+    --bg: #F8FAFC;
+    --panel: #FFFFFF;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+    --border: #E5E7EB;
+    --green: #16A34A;
+    --green-soft: #DCFCE7;
+    --amber: #F59E0B;
+    --amber-soft: #FEF3C7;
+    --red: #DC2626;
+    --red-soft: #FEE2E2;
+    --critical: #7F1D1D;
+    --critical-soft: #FECACA;
+    --blue: #2563EB;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px; line-height: 1.4;
+  }
+  .canvas { width: 1920px; max-width: 100%; margin: 0 auto; padding: 16px 24px 24px; }
+  /* ---- header ---- */
+  .hd {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .hd .title { font-size: 20px; font-weight: 600; color: var(--ink); }
+  .hd .meta { color: var(--muted); font-size: 12px; }
+  .hd .meta b { color: var(--ink-2); font-weight: 600; }
+  .badge-appetite {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--green-soft); color: var(--green); font-weight: 600; font-size: 12px;
+  }
+  .dot { display:inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  /* ---- grid ---- */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .row.thirds { grid-template-columns: 2fr 1fr; }
+  .row.full { grid-template-columns: 1fr; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .card h3 {
+    margin: 0 0 12px 0; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    letter-spacing: .02em; text-transform: uppercase;
+  }
+  .card .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  /* ---- composite gauge ---- */
+  .gauge-wrap { display: flex; align-items: center; gap: 24px; }
+  .gauge { width: 280px; height: 170px; flex-shrink: 0; }
+  .gauge-value { font-size: 56px; font-weight: 700; line-height: 1; color: var(--amber); }
+  .gauge-band { font-size: 14px; font-weight: 600; color: var(--amber); margin-top: 2px; }
+  .gauge-meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .gauge-meta .delta-better { color: var(--green); font-weight: 600; }
+  .gauge-meta .delta-worse { color: var(--red); font-weight: 600; }
+  .spark { margin-top: 12px; width: 100%; height: 50px; }
+  /* ---- appetite table ---- */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px;
+       text-transform: uppercase; letter-spacing: .03em; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .chip.green { background: var(--green-soft); color: var(--green); }
+  .chip.amber { background: var(--amber-soft); color: #B45309; }
+  .chip.red { background: var(--red-soft); color: var(--red); }
+  .chip.critical { background: var(--critical-soft); color: var(--critical); }
+  .chip.muted { background: #F1F5F9; color: var(--muted); }
+  /* ---- KRI table ---- */
+  .kri td .val { font-weight: 600; color: var(--ink); }
+  .kri td .id { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .trend-up-bad { color: var(--red); font-weight: 600; }
+  .trend-down-good { color: var(--green); font-weight: 600; }
+  .trend-flat { color: var(--muted); }
+  /* ---- heatmap ---- */
+  .heatmap-wrap { display: grid; grid-template-columns: 30px repeat(5, 1fr) auto; gap: 0; align-items: stretch; }
+  .heatmap-cell {
+    aspect-ratio: 1.4 / 1; position: relative;
+    border: 1px solid #FFF; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; color: rgba(0,0,0,.65); font-size: 11px;
+  }
+  .impact-label { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+                  color: var(--muted); font-size: 10px; font-weight: 600;
+                  display: flex; align-items: center; justify-content: center; }
+  .likelihood-row { display: contents; }
+  .heatmap-x-axis {
+    display: grid; grid-template-columns: 30px repeat(5, 1fr) auto; gap: 0;
+    margin-top: 4px; padding-right: 130px;
+  }
+  .heatmap-x-axis div { text-align: center; color: var(--muted); font-size: 10px; font-weight: 600; padding-top: 2px; }
+  .heatmap-x-axis div:first-child { background: transparent; }
+  .heatmap-risk {
+    width: 22px; height: 22px; border-radius: 50%; background: #1E293B; color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+    position: absolute; top: 6px; left: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  }
+  .heatmap-risk + .heatmap-risk { left: 30px; }
+  .heatmap-risk + .heatmap-risk + .heatmap-risk { left: 54px; }
+  .heatmap-legend { padding-left: 16px; min-width: 220px; max-width: 260px; }
+  .heatmap-legend ol { margin: 0; padding-left: 22px; font-size: 11.5px; line-height: 1.55; }
+  .heatmap-legend li { margin-bottom: 3px; }
+  .axis-x-title { text-align: center; color: var(--muted); font-size: 11px;
+                  margin-top: 6px; font-weight: 600; padding-right: 130px; }
+  /* ---- domain bars ---- */
+  .bar-row { display: grid; grid-template-columns: 170px 1fr 50px; align-items: center;
+             gap: 10px; padding: 5px 0; }
+  .bar-label { font-size: 12px; color: var(--ink-2); }
+  .bar-track { background: #F1F5F9; border-radius: 4px; height: 14px; position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-value { font-size: 12px; font-weight: 600; text-align: right; }
+  .bar-target { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #475569; }
+  /* ---- treatment donut ---- */
+  .donut-wrap { display: flex; align-items: center; gap: 24px; }
+  .donut-center { text-align: center; }
+  .donut-center .num { font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1; }
+  .donut-center .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+  .donut-legend { font-size: 12px; }
+  .donut-legend .lg-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .donut-legend .sw { width: 12px; height: 12px; border-radius: 2px; }
+  /* ---- treatment plans full table ---- */
+  .tp-wrap { overflow-x: auto; }
+  .tp td { font-size: 12px; }
+  /* ---- footer ---- */
+  .ft {
+    margin-top: 16px; display: flex; justify-content: space-between;
+    color: var(--muted); font-size: 11px; padding: 4px 4px;
+  }
+  /* ---- preview banner ---- */
+  .preview {
+    background: #FEF3C7; border: 1px dashed #D97706; color: #92400E;
+    padding: 6px 12px; border-radius: 6px; font-size: 11.5px; margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <div class="preview">
+    <b>Mockup &mdash; Power BI reference.</b>
+    This is the target visual for the executive dashboard built from
+    <code>data-model.md</code>, <code>dax-measures.md</code> and <code>visual-layout.md</code>.
+    Open Power BI Desktop alongside this page and reproduce the structure visual-by-visual.
+  </div>
+
+  <!-- HEADER -->
+  <div class="hd">
+    <div>
+      <div class="title">Cyber Risk &mdash; Executive Dashboard</div>
+      <div class="meta">Period: <b>May 2026</b> &middot; Last refreshed: <b>2026-05-25 06:00 UTC</b> &middot; Data quality: <b>98 / 100</b></div>
+    </div>
+    <div>
+      <span class="badge-appetite"><span class="dot" style="background:#16A34A;"></span> Inside risk appetite</span>
+    </div>
+  </div>
+
+  <!-- ROW 1: composite + appetite -->
+  <div class="row">
+    <div class="card">
+      <h3>Composite Cyber Risk Score</h3>
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 280 170">
+          <!-- gauge arc -->
+          <defs>
+            <linearGradient id="g" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#16A34A"/>
+              <stop offset="0.25" stop-color="#16A34A"/>
+              <stop offset="0.27" stop-color="#F59E0B"/>
+              <stop offset="0.50" stop-color="#F59E0B"/>
+              <stop offset="0.52" stop-color="#DC2626"/>
+              <stop offset="0.75" stop-color="#DC2626"/>
+              <stop offset="0.77" stop-color="#7F1D1D"/>
+              <stop offset="1" stop-color="#7F1D1D"/>
+            </linearGradient>
+          </defs>
+          <path d="M 30 140 A 110 110 0 0 1 250 140" fill="none" stroke="#E5E7EB" stroke-width="22"/>
+          <path d="M 30 140 A 110 110 0 0 1 250 140" fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round"/>
+          <!-- needle for score=31 (out of 100) -->
+          <!-- score 31 => angle = 180 + (31/100 * 180) = 235.8°, normalize: needle from center -->
+          <g transform="translate(140 140) rotate(-124)"><line x1="0" y1="0" x2="0" y2="-95" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/></g>
+          <circle cx="140" cy="140" r="6" fill="#0F172A"/>
+          <!-- labels -->
+          <text x="30" y="160" text-anchor="middle" fill="#64748B" font-size="10" font-weight="600">0</text>
+          <text x="85" y="40" text-anchor="middle" fill="#64748B" font-size="10" font-weight="600">25</text>
+          <text x="140" y="22" text-anchor="middle" fill="#64748B" font-size="10" font-weight="600">50</text>
+          <text x="195" y="40" text-anchor="middle" fill="#64748B" font-size="10" font-weight="600">75</text>
+          <text x="250" y="160" text-anchor="middle" fill="#64748B" font-size="10" font-weight="600">100</text>
+        </svg>
+        <div>
+          <div class="gauge-value">31</div>
+          <div class="gauge-band">Amber</div>
+          <div class="gauge-meta">QoQ: <span class="delta-better">&#9660; 3 pts (better)</span></div>
+          <div class="gauge-meta">12-month trend</div>
+          <svg class="spark" viewBox="0 0 280 50" preserveAspectRatio="none">
+            <polyline fill="none" stroke="#2563EB" stroke-width="2"
+              points="0,5 25,9 50,12 75,15 100,18 125,24 150,27 175,29 200,32 225,28 250,33 280,36"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Risk Appetite &mdash; Six Categories</h3>
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Appetite</th><th>Posture</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Confidentiality</td><td>Minimal</td><td>Inside appetite (watch)</td><td><span class="chip amber">&#9899; Watchpoints</span></td></tr>
+          <tr><td>Integrity</td><td>Averse</td><td>Inside appetite</td><td><span class="chip green">&#9899; Inside</span></td></tr>
+          <tr><td>Availability</td><td>Cautious</td><td>Inside appetite</td><td><span class="chip green">&#9899; Inside</span></td></tr>
+          <tr><td>Privacy</td><td>Minimal</td><td>Inside appetite</td><td><span class="chip green">&#9899; Inside</span></td></tr>
+          <tr><td>Regulatory</td><td>Averse</td><td>At tolerance (TPM)</td><td><span class="chip amber">&#9899; At tolerance</span></td></tr>
+          <tr><td>Reputational</td><td>Minimal</td><td>Inside appetite</td><td><span class="chip green">&#9899; Inside</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ROW 2: KRIs + Heatmap -->
+  <div class="row">
+    <div class="card kri">
+      <h3>Top KRIs &mdash; Current Status</h3>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Metric</th><th>Value</th><th>QoQ</th><th>Band</th><th>Owner</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="id">TPM-001</span></td>
+            <td>% critical vendors w/ current assessment</td>
+            <td><span class="val">89.6%</span></td>
+            <td><span class="trend-up-bad">&#9660; 5.6 pp</span></td>
+            <td><span class="chip red">Red</span></td>
+            <td>O. Reyes</td>
+          </tr>
+          <tr>
+            <td><span class="id">VLN-002</span></td>
+            <td>Critical vulns on internet-facing &gt; 7 days</td>
+            <td><span class="val">6</span></td>
+            <td><span class="trend-down-good">&#9660; 67%</span></td>
+            <td><span class="chip amber">Amber</span></td>
+            <td>P. Shah</td>
+          </tr>
+          <tr>
+            <td><span class="id">AWR-001</span></td>
+            <td>Phishing simulation click rate</td>
+            <td><span class="val">6.4%</span></td>
+            <td><span class="trend-down-good">&#9660; 2.7 pp</span></td>
+            <td><span class="chip amber">Amber</span></td>
+            <td>J. Park</td>
+          </tr>
+          <tr>
+            <td><span class="id">CMP-001</span></td>
+            <td>Open cyber audit findings</td>
+            <td><span class="val">2</span></td>
+            <td><span class="trend-flat">&rarr; Flat</span></td>
+            <td><span class="chip amber">Amber</span></td>
+            <td>D. Hahn</td>
+          </tr>
+          <tr>
+            <td><span class="id">XDC-001</span></td>
+            <td>Composite cyber risk score</td>
+            <td><span class="val">31</span></td>
+            <td><span class="trend-down-good">&#9660; 3 pts</span></td>
+            <td><span class="chip amber">Amber</span></td>
+            <td>Metrics Owner</td>
+          </tr>
+          <tr>
+            <td><span class="id">IAM-001</span></td>
+            <td>% privileged accounts with MFA</td>
+            <td><span class="val">99.7%</span></td>
+            <td><span class="trend-down-good">&#9650; 0.8 pp</span></td>
+            <td><span class="chip green">Green</span></td>
+            <td>A. Williams</td>
+          </tr>
+          <tr>
+            <td><span class="id">INC-002</span></td>
+            <td>Mean time to contain (hours)</td>
+            <td><span class="val">3.7 h</span></td>
+            <td><span class="trend-down-good">&#9660; 2.3 h</span></td>
+            <td><span class="chip green">Green</span></td>
+            <td>M. Chen</td>
+          </tr>
+          <tr>
+            <td><span class="id">CLD-002</span></td>
+            <td>Public cloud storage with data</td>
+            <td><span class="val">0</span></td>
+            <td><span class="trend-down-good">&#9660; 2</span></td>
+            <td><span class="chip green">Green</span></td>
+            <td>S. Eriksson</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Top Cyber Risks &mdash; Heatmap (5 &times; 5)</h3>
+      <div style="display: grid; grid-template-columns: 1fr 240px; gap: 16px;">
+        <div>
+          <div class="heatmap-wrap" style="grid-template-rows: repeat(5, 1fr);">
+            <!-- Likelihood 5 (Almost Certain) - top row -->
+            <div class="impact-label" style="grid-row:1; grid-column:1;">Almost Certain</div>
+            <div class="heatmap-cell" style="background:#FBBF24;">5</div>
+            <div class="heatmap-cell" style="background:#F97316;">10</div>
+            <div class="heatmap-cell" style="background:#EF4444;">15</div>
+            <div class="heatmap-cell" style="background:#B91C1C;">20</div>
+            <div class="heatmap-cell" style="background:#7F1D1D; color:#FFF;">25</div>
+            <div></div>
+            <!-- Likelihood 4 (Likely) -->
+            <div class="impact-label" style="grid-row:2; grid-column:1;">Likely</div>
+            <div class="heatmap-cell" style="background:#FDE68A;">4</div>
+            <div class="heatmap-cell" style="background:#FBBF24;">8</div>
+            <div class="heatmap-cell" style="background:#F97316;">12
+              <span class="heatmap-risk">1</span>
+            </div>
+            <div class="heatmap-cell" style="background:#EF4444; color:#FFF;">16</div>
+            <div class="heatmap-cell" style="background:#B91C1C; color:#FFF;">20</div>
+            <div></div>
+            <!-- Likelihood 3 (Possible) -->
+            <div class="impact-label" style="grid-row:3; grid-column:1;">Possible</div>
+            <div class="heatmap-cell" style="background:#D9F99D;">3</div>
+            <div class="heatmap-cell" style="background:#FDE68A;">6</div>
+            <div class="heatmap-cell" style="background:#FBBF24;">9
+              <span class="heatmap-risk">2</span>
+            </div>
+            <div class="heatmap-cell" style="background:#F97316;">12
+              <span class="heatmap-risk">3</span>
+            </div>
+            <div class="heatmap-cell" style="background:#EF4444; color:#FFF;">15</div>
+            <div></div>
+            <!-- Likelihood 2 (Unlikely) -->
+            <div class="impact-label" style="grid-row:4; grid-column:1;">Unlikely</div>
+            <div class="heatmap-cell" style="background:#BBF7D0;">2</div>
+            <div class="heatmap-cell" style="background:#D9F99D;">4</div>
+            <div class="heatmap-cell" style="background:#FDE68A;">6
+              <span class="heatmap-risk">4</span>
+            </div>
+            <div class="heatmap-cell" style="background:#FBBF24;">8
+              <span class="heatmap-risk">5</span>
+            </div>
+            <div class="heatmap-cell" style="background:#F97316;">10</div>
+            <div></div>
+            <!-- Likelihood 1 (Rare) - bottom row -->
+            <div class="impact-label" style="grid-row:5; grid-column:1;">Rare</div>
+            <div class="heatmap-cell" style="background:#86EFAC;">1</div>
+            <div class="heatmap-cell" style="background:#BBF7D0;">2</div>
+            <div class="heatmap-cell" style="background:#D9F99D;">3</div>
+            <div class="heatmap-cell" style="background:#FDE68A;">4
+              <span class="heatmap-risk">6</span>
+            </div>
+            <div class="heatmap-cell" style="background:#FBBF24;">5</div>
+            <div></div>
+          </div>
+          <div class="heatmap-x-axis">
+            <div></div><div>Insignificant</div><div>Minor</div><div>Moderate</div><div>Major</div><div>Catastrophic</div>
+          </div>
+          <div class="axis-x-title">Impact &rarr;</div>
+        </div>
+        <div class="heatmap-legend">
+          <h3 style="margin-top:0;">Risk Legend</h3>
+          <ol>
+            <li><b>Ransomware on critical infra</b> &middot; CISO &middot; <span class="chip amber" style="font-size:10px;">In progress</span></li>
+            <li><b>Third-party data breach</b> &middot; TPRM &middot; <span class="chip red" style="font-size:10px;">Overdue</span></li>
+            <li><b>Privilege escalation in cloud</b> &middot; Cloud Sec &middot; <span class="chip green" style="font-size:10px;">On track</span></li>
+            <li><b>Insider data exfiltration</b> &middot; Data Sec &middot; <span class="chip green" style="font-size:10px;">On track</span></li>
+            <li><b>Critical vendor outage</b> &middot; TPRM &middot; <span class="chip amber" style="font-size:10px;">At risk</span></li>
+            <li><b>DDoS on customer portal</b> &middot; Net Sec &middot; <span class="chip green" style="font-size:10px;">On track</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Domain bars + Treatment plan donut -->
+  <div class="row thirds">
+    <div class="card">
+      <h3>Control Effectiveness Index by Domain (0 &ndash; 100)</h3>
+      <div>
+        <div class="bar-row"><div class="bar-label">Identity &amp; Access</div>
+          <div class="bar-track"><div class="bar-fill" style="width:96%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">96</div></div>
+        <div class="bar-row"><div class="bar-label">Endpoint Security</div>
+          <div class="bar-track"><div class="bar-fill" style="width:91%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">91</div></div>
+        <div class="bar-row"><div class="bar-label">Network Security</div>
+          <div class="bar-track"><div class="bar-fill" style="width:88%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">88</div></div>
+        <div class="bar-row"><div class="bar-label">Data Protection</div>
+          <div class="bar-track"><div class="bar-fill" style="width:84%; background:var(--amber);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:#B45309;">84</div></div>
+        <div class="bar-row"><div class="bar-label">Application Security</div>
+          <div class="bar-track"><div class="bar-fill" style="width:82%; background:var(--amber);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:#B45309;">82</div></div>
+        <div class="bar-row"><div class="bar-label">Cloud Security</div>
+          <div class="bar-track"><div class="bar-fill" style="width:93%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">93</div></div>
+        <div class="bar-row"><div class="bar-label">Third-Party Risk</div>
+          <div class="bar-track"><div class="bar-fill" style="width:69%; background:var(--red);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--red);">69</div></div>
+        <div class="bar-row"><div class="bar-label">Incident Response</div>
+          <div class="bar-track"><div class="bar-fill" style="width:94%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">94</div></div>
+        <div class="bar-row"><div class="bar-label">Vulnerability Mgmt</div>
+          <div class="bar-track"><div class="bar-fill" style="width:86%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">86</div></div>
+        <div class="bar-row"><div class="bar-label">Awareness &amp; Culture</div>
+          <div class="bar-track"><div class="bar-fill" style="width:83%; background:var(--amber);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:#B45309;">83</div></div>
+        <div class="bar-row"><div class="bar-label">Compliance &amp; Gov.</div>
+          <div class="bar-track"><div class="bar-fill" style="width:90%; background:var(--green);"></div>
+            <div class="bar-target" style="left:85%"></div></div>
+          <div class="bar-value" style="color:var(--green);">90</div></div>
+      </div>
+      <div class="sub" style="margin-top:8px;">Vertical line: target floor (85). Color: band of domain index.</div>
+    </div>
+
+    <div class="card">
+      <h3>Treatment Plan Status</h3>
+      <div class="donut-wrap">
+        <svg width="160" height="160" viewBox="0 0 42 42">
+          <circle cx="21" cy="21" r="15.91549" fill="#FFFFFF"/>
+          <!-- order: green (on track 58%), amber (at risk 25%), red (overdue 17%) -->
+          <circle cx="21" cy="21" r="15.91549" fill="transparent" stroke="#16A34A" stroke-width="6"
+                  stroke-dasharray="58 42" stroke-dashoffset="25"/>
+          <circle cx="21" cy="21" r="15.91549" fill="transparent" stroke="#F59E0B" stroke-width="6"
+                  stroke-dasharray="25 75" stroke-dashoffset="-33"/>
+          <circle cx="21" cy="21" r="15.91549" fill="transparent" stroke="#DC2626" stroke-width="6"
+                  stroke-dasharray="17 83" stroke-dashoffset="-58"/>
+        </svg>
+        <div>
+          <div class="donut-center">
+            <div class="num">12</div>
+            <div class="lbl">Active plans</div>
+          </div>
+        </div>
+      </div>
+      <div class="donut-legend" style="margin-top:10px;">
+        <div class="lg-row"><span class="sw" style="background:var(--green);"></span> On Track <span style="margin-left:auto; color:var(--muted);">7 (58%)</span></div>
+        <div class="lg-row"><span class="sw" style="background:var(--amber);"></span> At Risk <span style="margin-left:auto; color:var(--muted);">3 (25%)</span></div>
+        <div class="lg-row"><span class="sw" style="background:var(--red);"></span> Overdue <span style="margin-left:auto; color:var(--muted);">2 (17%)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: full-width treatment plans -->
+  <div class="row full">
+    <div class="card">
+      <h3>Active Treatment Plans</h3>
+      <div class="tp-wrap">
+        <table class="tp">
+          <thead>
+            <tr>
+              <th>Risk / Metric</th>
+              <th>Plan summary</th>
+              <th>Owner</th>
+              <th>Target close</th>
+              <th>Days left</th>
+              <th>Status</th>
+              <th>Last update</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Third-party data breach (Risk 2)</td>
+              <td>Force critical vendor remediation; re-paper contracts; escalate to procurement</td>
+              <td>O. Reyes</td>
+              <td>2026-06-15</td>
+              <td style="color:var(--red); font-weight:600;">-10</td>
+              <td><span class="chip red">Overdue</span></td>
+              <td>2026-05-22</td>
+            </tr>
+            <tr>
+              <td>TPM-001 (Vendor coverage)</td>
+              <td>Catch up on 20 lapsed assessments; backfill missing controls</td>
+              <td>O. Reyes</td>
+              <td>2026-07-15</td>
+              <td style="color:var(--amber); font-weight:600;">21</td>
+              <td><span class="chip amber">At Risk</span></td>
+              <td>2026-05-20</td>
+            </tr>
+            <tr>
+              <td>Ransomware on critical infra (Risk 1)</td>
+              <td>Complete privileged-access workstation rollout; offline backup test program</td>
+              <td>CISO</td>
+              <td>2026-09-30</td>
+              <td>98</td>
+              <td><span class="chip green">On Track</span></td>
+              <td>2026-05-24</td>
+            </tr>
+            <tr>
+              <td>AWR-001 (Phishing)</td>
+              <td>Targeted training in finance and HR; passwordless rollout to highest-risk groups</td>
+              <td>J. Park</td>
+              <td>2026-08-31</td>
+              <td>68</td>
+              <td><span class="chip green">On Track</span></td>
+              <td>2026-05-23</td>
+            </tr>
+            <tr>
+              <td>Critical vendor outage (Risk 5)</td>
+              <td>Diversify away from sole-source vendor in payments path; live failover test</td>
+              <td>TPRM + Eng</td>
+              <td>2026-09-15</td>
+              <td>83</td>
+              <td><span class="chip amber">At Risk</span></td>
+              <td>2026-05-18</td>
+            </tr>
+            <tr>
+              <td>CMP-001 (Audit findings)</td>
+              <td>Close two long-outstanding findings on logging coverage and DR test cadence</td>
+              <td>D. Hahn</td>
+              <td>2026-07-31</td>
+              <td>37</td>
+              <td><span class="chip green">On Track</span></td>
+              <td>2026-05-21</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="ft">
+    <div>Methodology: ../../docs/kpi-kri-methodology.md &middot; Risk appetite: ../../docs/risk-appetite-framework.md</div>
+    <div>Confidentiality: Internal &middot; Distribution: Cyber Risk Forum &middot; Speaker: Director of Cybersecurity</div>
+  </div>
+
+</div>
+</body>
+</html>
